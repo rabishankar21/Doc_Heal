@@ -1,0 +1,3 @@
+# Optional second OCR engine for difficult/blurry images.
+# PyTorch is a large dependency; install this only when the machine has enough RAM/disk.
+easyocr>=1.7.2,<2.0

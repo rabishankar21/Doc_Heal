@@ -1,0 +1,8 @@
+venv/
+__pycache__/
+*.py[cod]
+storage/*
+.env
+
+.env
+\n.env\n

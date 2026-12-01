@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DocHeal AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<!-- ============ SIDEBAR (3 items only) ============ -->
+<aside class="sidebar">
+  <div class="brand">
+    <div class="logo">D</div>
+    <div><b>DocHeal AI</b><small>Document Recovery &amp; Verification</small></div>
+  </div>
+  <nav id="nav">
+    <a href="#dashboard" data-view="dashboard" class="active">Dashboard</a>
+    <a href="#analysis" data-view="analysis">Document Analysis</a>
+    <a href="#history" data-view="history">History</a>
+  </nav>
+</aside>
+
+<main>
+  <header class="topbar">
+    <input type="search" id="globalSearch" placeholder="Search history...">
+    <div class="user"><span class="avatar">MD</span> Admin</div>
+  </header>
+
+  <!-- ============ DASHBOARD ============ -->
+  <section class="view active" id="view-dashboard">
+    <div class="title-row">
+      <div><h1>Dashboard</h1><p>Your document recovery activity at a glance</p></div>
+      <div class="actions"><button class="btn primary" data-goto="analysis">New analysis</button></div>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><small>Documents analysed</small><strong id="stDocs">0</strong></div>
+      <div class="stat"><small>Pages processed</small><strong id="stPages">0</strong></div>
+      <div class="stat"><small>Average confidence</small><strong id="stConf">–</strong></div>
+      <div class="stat"><small>Fields to review</small><strong id="stLow">0</strong></div>
+    </div>
+
+    <div class="dash-grid">
+      <div class="card">
+        <h3>Documents over the last 7 days</h3>
+        <div class="chart" id="chart"></div>
+      </div>
+      <div class="card">
+        <h3>Confidence mix</h3>
+        <div id="mix" class="mix"></div>
+      </div>
+      <div class="card wide">
+        <div class="card-head"><h3>Recent documents</h3><button class="link" data-goto="history">View all</button></div>
+        <ul class="recent" id="recent"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ DOCUMENT ANALYSIS ============ -->
+  <section class="view" id="view-analysis">
+    <div class="title-row">
+      <div><h1>Document Analysis</h1><p>Upload a document to extract text with AI-powered restoration and verification</p></div>
+      <div class="actions">
+        <button class="btn" id="btnReport">View Report</button>
+        <button class="btn" id="btnShare">Share</button>
+        <button class="btn primary" id="btnExport">Export</button>
+      </div>
+    </div>
+
+    <ol class="steps" id="steps">
+      <li data-step="1"><span>1</span><div><b>Upload</b><small>Add a document</small></div></li>
+      <li data-step="2"><span>2</span><div><b>Process</b><small>Analysis</small></div></li>
+      <li data-step="3"><span>3</span><div><b>Review</b><small>Verify results</small></div></li>
+      <li data-step="4"><span>4</span><div><b>Export</b><small>Save or download</small></div></li>
+    </ol>
+
+    <section class="workspace">
+      <!-- Pages -->
+      <div class="pages">
+        <h3>Pages (<span id="pageCount">0</span>)</h3>
+        <div id="thumbs"></div>
+      </div>
+
+      <!-- Viewer -->
+      <div class="viewer">
+        <div class="viewer-bar">
+          <div class="seg">
+            <button type="button" class="on" data-mode="original">Original Image</button>
+            <button type="button" data-mode="enhanced">Enhanced Image</button>
+          </div>
+          <div class="zoom">
+            <button type="button" id="zoomOut">−</button>
+            <span id="zoomVal">100%</span>
+            <button type="button" id="zoomIn">+</button>
+          </div>
+        </div>
+
+        <div class="canvas" id="documentCanvas">
+          <div class="processing-overlay" id="processingOverlay" hidden role="status" aria-live="polite">
+            <div class="processing-card">
+              <div class="processing-spinner" aria-hidden="true"><span></span></div>
+              <h3 id="processingTitle">Analysing your document</h3>
+              <p id="processingMessage">Preparing image and detecting text…</p>
+              <div class="processing-track"><span></span></div>
+              <small>Large or severely blurred documents may take longer.</small>
+            </div>
+          </div>
+          <div class="upload-box" id="uploadBox">
+            <input type="file" id="documentInput" multiple hidden
+                   accept="image/jpeg,image/png,image/webp,application/pdf,.jpg,.jpeg,.png,.webp,.pdf">
+            <div class="upload-content">
+              <div class="upload-icon">📄</div>
+              <h3>Upload your document</h3>
+              <p>Drag and drop your scanned document here</p>
+              <p class="upload-or">or</p>
+              <button type="button" id="browseBtn">Browse Files</button>
+              <p class="file-info">JPG, PNG, WEBP or PDF</p>
+            </div>
+          </div>
+          <div class="doc" id="doc" hidden></div>
+        </div>
+
+        <!-- Single toolbar, outside the canvas -->
+        <div class="file-toolbar" id="fileToolbar" hidden>
+          <div class="file-meta">
+            <div class="file-type-icon">📄</div>
+            <div class="file-details">
+              <strong id="pageLabel">Page 1 of 1</strong>
+              <span id="fileName"></span>
+            </div>
+          </div>
+          <div class="file-actions">
+            <button type="button" id="addMore">Add more</button>
+            <button type="button" id="removeFile"><span aria-hidden="true">×</span> Remove</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results: Universal Final Extraction Output -->
+      <div class="panel" id="resultsPanel">
+        <div class="panel-header">
+          <div class="panel-header-top">
+            <div class="panel-title-group">
+              <span class="panel-badge-category" id="docTypeBadge">📄 Document</span>
+              <span class="panel-badge-source" id="engineBadge">⚡ Ready</span>
+            </div>
+            <div class="panel-actions-quick">
+              <button type="button" class="btn-icon" id="btnCopyText" title="Copy Full Text">📋 Copy</button>
+              <button type="button" class="btn-icon" id="btnCopyJson" title="Copy JSON">💾 JSON</button>
+            </div>
+          </div>
+          <div class="panel-summary-box" id="docSummaryBox" hidden>
+            <p id="docSummaryText"></p>
+          </div>
+          <div class="panel-tabs" id="resultsTabs">
+            <button type="button" class="tab-btn active" data-tab="fields" id="tabBtnFields">Fields (<span id="fieldsCountBadge">0</span>)</button>
+            <button type="button" class="tab-btn" data-tab="tables" id="tabBtnTables">Tables (<span id="tablesCountBadge">0</span>)</button>
+            <button type="button" class="tab-btn" data-tab="fulltext" id="tabBtnFulltext">Full Text</button>
+            <button type="button" class="tab-btn" data-tab="quality" id="tabBtnQuality">Quality</button>
+          </div>
+        </div>
+
+        <div class="panel-body">
+          <!-- TAB 1: Structured Fields -->
+          <div class="tab-pane active" id="pane-fields">
+            <div class="fields-toolbar">
+              <input type="search" id="fieldSearchInput" placeholder="Filter fields…">
+              <button type="button" class="btn-sm primary" id="btnAddField">+ Add Field</button>
+            </div>
+            <div class="fields-container" id="fields"><p class="empty">Upload a document to see extracted output.</p></div>
+          </div>
+
+          <!-- TAB 2: Structured Tables -->
+          <div class="tab-pane" id="pane-tables" hidden>
+            <div class="tables-container" id="tablesList">
+              <p class="empty">No tables detected in this document.</p>
+            </div>
+          </div>
+
+          <!-- TAB 3: Full Text -->
+          <div class="tab-pane" id="pane-fulltext" hidden>
+            <div class="fulltext-toolbar">
+              <span class="text-meta" id="textWordCount">0 words</span>
+              <button type="button" class="btn-sm" id="btnCopyFullText">📋 Copy Full Text</button>
+            </div>
+            <pre class="fulltext-display" id="fullTextDisplay">No text extracted yet.</pre>
+          </div>
+
+          <!-- TAB 4: Quality & Analysis Details -->
+          <div class="tab-pane" id="pane-quality" hidden>
+            <div class="quality-container" id="qualityDetails">
+              <p class="empty">Quality metrics will appear after document analysis.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section class="view" id="view-history">
+    <div class="title-row">
+      <div><h1>History</h1><p>Every document you have analysed</p></div>
+      <div class="actions"><button class="btn" id="clearHistory">Clear history</button></div>
+    </div>
+    <div class="card">
+      <table class="table">
+        <thead><tr><th>Document</th><th>Pages</th><th>Confidence</th><th>Date</th><th></th></tr></thead>
+        <tbody id="historyBody"></tbody>
+      </table>
+      <p class="empty" id="historyEmpty">No documents yet. Upload one in Document Analysis.</p>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
